@@ -1,0 +1,14 @@
+# Big or regenerable: download with download-model.sh, rebuild with build-llama.sh
+models/
+llama.cpp/
+
+# Logs and runtime state
+*.log
+worker/.worker.lock
+__pycache__/
+tune-*.log
+
+# Scratch
+.check.sh
+.wait.sh
+.dl-agy/

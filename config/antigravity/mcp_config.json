@@ -1,0 +1,9 @@
+{
+  "mcpServers": {
+    "opencode-worker": {
+      "command": "python3",
+      "args": ["-I", "__HOME__/open-weight/worker/opencode_worker_mcp.py"],
+      "timeoutSeconds": 1800
+    }
+  }
+}

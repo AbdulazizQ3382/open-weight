@@ -1,0 +1,11 @@
+# WSL2 global settings (applies to all distros). Takes effect after: wsl --shutdown
+[wsl2]
+# Default is 50% of RAM (~16 GB). 24 GB lets the 21 GB model's CPU-side experts fit comfortably,
+# leaving ~8 GB for Windows.
+memory=24GB
+swap=8GB
+processors=16
+
+[experimental]
+# Give unused WSL memory back to Windows gradually.
+autoMemoryReclaim=gradual
