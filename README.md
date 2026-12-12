@@ -30,8 +30,12 @@ bash install-config.sh --wslconfig         # opencode + Antigravity configs (+ W
 | `run-server.sh` | Starts llama-server (64k context, `N_CPU_MOE=30`, lazy n-gram table) |
 | `tune.sh` | Benchmarks `N_CPU_MOE` values |
 | `lead.sh` | Starts Antigravity as the lead (Gemini 4 Neon) |
-| `worker/opencode_worker_mcp.py` | MCP tool `run_worker`: one opencode worker at a time (file lock) |
+| `worker/opencode_worker_mcp.py` | MCP tool `run_worker`: one opencode worker at a time, live log (`worker/live.log`), per-task records (`worker/tasks/`), loop guard |
+| `worker/sandbox.sh` | bubblewrap sandbox: the worker sees only its project folder, no secrets, no env vars |
+| `worker/opencode-config/` | Worker-only opencode config that blocks web access, `curl`, `ssh`, `git push`, installs, `sudo`... |
 | `install-config.sh` | Copies `config/` into `~/.config/opencode`, `~/.gemini/config` (and `.wslconfig`) |
 | `config/` | Copies of the opencode, Antigravity and WSL config files |
 
-Not in git: `models/` (download it) and `llama.cpp/` (build it).
+Not in git: `models/` (download it), `llama.cpp/` (build it), and the worker's logs and task records.
+
+Watch the worker live: `tail -f ~/open-weight/worker/live.log`.

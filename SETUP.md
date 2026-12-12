@@ -246,12 +246,37 @@ cd ~/your-project
 ```
 
 Options: `LEAD_EFFORT=xhigh ~/open-weight/lead.sh` for harder problems, or `LEAD_EFFORT=medium` for faster or cheaper runs.
-To watch the worker live: `tail -f ~/open-weight/worker/worker.log`.
+### Watching the worker and what it is allowed to do
 
-**Safety notes:**
-- The worker runs with opencode's `--auto` (tools auto-approved) so it can work unattended. It's only allowed to run inside a project folder **under your home directory**, never in your home directory itself or anywhere outside it. Use it on projects under git so you can review and undo changes with `git diff` / `git checkout`.
+The model is uncensored, so the worker is watched and boxed in:
+
+**Watch it live** in a second Fedora terminal while the lead runs:
+```bash
+tail -f ~/open-weight/worker/live.log
+```
+Every command, file read, edit (as a diff) and answer appears with a timestamp as it happens.
+
+**Read it afterwards:** every task leaves a record in `~/open-weight/worker/tasks/<date>-<session>.md` with the task, duration, exit code, **exactly what changed** (git diff plus new files) and the full transcript. `worker/worker.log` keeps a one-line start/end summary per task.
+
+**Sandbox** (`worker/sandbox.sh`, bubblewrap). The worker runs in a box where:
+- only the project folder is writable; the system is read-only and its "home" is an empty throwaway folder;
+- your SSH keys, GitHub token, Antigravity login, shell history, other projects, `~/open-weight` and the Windows drives (`/mnt/c`) are invisible;
+- no environment variables are passed in (API keys in your shell, like `TYPE_SAFE_API_KEY`, are not visible);
+- it can't see or signal your other programs, and it dies when the lead exits.
+
+**Blocked actions** (`worker/opencode-config/opencode.json`, used only by the worker; your own opencode is unchanged): web fetch and web search, edits outside the project, and shell commands such as `curl`, `wget`, `ssh`, `scp`, `git push`, `git remote`, `pip install`, `npm install`, `npx`, `sudo`, `dd`, `mkfs`. Edit that file to loosen or tighten the rules.
+
+**Folder rules:** the worker refuses your home folder itself, hidden folders (`~/.ssh`, `~/.config`...), `~/open-weight` (so it can't change its own rules), and anything outside your home.
+
+**Loop guard:** if the same error repeats 3 times, the task is stopped and the lead is told why (for example "split the task into smaller steps"). A task is also stopped after 25 minutes.
+
+**Known limit:** the network is shared (the worker must reach the model on `127.0.0.1:8080`). The rules block the usual network commands, but a script the worker writes and runs (for example Python `urllib`) could still reach the internet. The live log and task record will show it if it happens.
+
+**Other notes:**
+- Use it on projects under git, so you can review and undo changes with `git diff` / `git checkout`.
 - "The lead doesn't edit code" is enforced by the lead's instructions, not by a hard block.
 - What the lead sees (your code and the worker's transcripts) goes to Google's cloud. What the worker does stays on your PC.
+- A project `AGENTS.md` is read by the worker too. Instructions there that need the network or API keys (like the TypeSafe API) will now fail inside the sandbox.
 
 ## Settings the script uses
 
@@ -295,6 +320,7 @@ cd ~/open-weight && bash build-llama.sh 2>&1 | tee build.log
 | Symptom | Fix |
 |---|---|
 | `Permission denied` when running `./run-server.sh` or another script | The script lost its "executable" flag. This happens when it's edited from the Windows side. Run `chmod +x ~/open-weight/*.sh`. |
+| `Context size has been exceeded` and the worker retries for a long time | The server must run with one slot (`-np 1`, already in `run-server.sh`); restart it. If it still happens, give the worker smaller tasks. |
 | `unknown model architecture: 'qwen4exp'` | llama.cpp is too old. Rerun `build-llama.sh`. |
 | Error about a missing split or shard | Both `-00001-` and `-00002-` files must be in `models/`, fully downloaded. Rerun `download-model.sh`. |
 | Server killed while loading the model, with no error | WSL ran out of RAM. Make sure step 1 was applied (`free -g` shows about 23). If it still happens, switch to the smaller AD-IQ4_XS quant (file 1 is 22.6 GB). |

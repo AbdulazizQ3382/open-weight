@@ -5,6 +5,8 @@ llama.cpp/
 # Logs and runtime state
 *.log
 worker/.worker.lock
+worker/state/
+worker/tasks/
 __pycache__/
 tune-*.log
 
